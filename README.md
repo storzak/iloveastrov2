@@ -7,7 +7,7 @@ Static site (no build step): `index.html`, `style.css`, `app.js`.
 3. Open `https://<username>.github.io/<repo>/`.
 
 If you update a deployed copy and still see an old design, hard-refresh (Ctrl+Shift+R).
-The header shows "Ready (v10)" when the latest script is loaded.
+The header shows "Ready (v13)" when the latest script is loaded.
 
 ## Data
 Constellation boundaries (IAU, J2000), stars (to mag 6) and constellation lines come from
@@ -28,6 +28,11 @@ Skyrace shows the official IAU / Sky & Telescope constellation charts (CC BY 4.0
 using file names of the form `<Constellation name> IAU.svg` (e.g. `Sagittarius IAU.svg`; Serpens uses
 `Serpens Caput IAU.svg` and `Serpens Cauda IAU.svg`). If a chart fails to load, the page links to its Commons file page.
 The file-name logic is the `chart()` function in `app.js`.
+
+## Search tab
+Look up a constellation by name, genitive (Orionis), abbreviation (Ori), English meaning (Hunter), or find a bright named star and its
+Bayer designation (Betelgeuse = α Orionis; "alpha ori" works too). Selecting a row shows its neighbouring constellations and named stars
+(click to jump), and "Greek letters" lists the Bayer alphabet. The tables live in `reference.js`.
 
 ## Notes
 - Saves: 3 slots in the browser's localStorage. Select a slot once; the whole site (both games, open tab, overlays, settings, field of view) is then autosaved to it and reopened on every visit. Settings > Save file exports/imports a slot as a `.json` file (also a way to move saves between browsers).

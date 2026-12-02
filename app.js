@@ -131,20 +131,59 @@ function drawRace(){saveSoon();
 
 /* ---------- saves (3 slots, localStorage) + page wiring ---------- */
 let game='guess';
-function show(g){game=g;$('#guess').hidden=g!=='guess';$('#race').hidden=g!=='race';$('#tg').classList.toggle('on',g==='guess');$('#tr').classList.toggle('on',g==='race');if(g==='guess'){ui();draw()}else drawRace()}
+function show(g){game=g;const T={guess:'tg',race:'tr',search:'ts'};for(const k in T){$('#'+k).hidden=g!==k;$('#'+T[k]).classList.toggle('on',g===k)}
+ if(g==='guess'){ui();draw()}else if(g==='race')drawRace();else{drawSearch();$('#q').focus()}}
+/* ---------- search tab: genitives, abbreviations, meanings, named stars (Bayer designations), neighbours, Greek letters ---------- */
+const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),
+ unG=s=>s.replace(/[\u03b1-\u03c9]/g,ch=>{const g=GREEK.find(x=>x[1]===ch);return g?' '+g[0]+' ':ch}),
+ CONI=Object.fromEntries(CON.map(c=>[c.id,c])),SS={sel:''};
+function drawSearch(){
+ saveSoon();
+ const mode=$('#sm').value,toks=nz(unG($('#q').value)).split(/\s+/).filter(Boolean),q=toks.join(' ');
+ let sub=false; /* match the start of words (so "ori" is not found inside "Leporis"); fall back to substrings if that finds nothing */
+ const ok=h=>toks.every(t=>sub?h.includes(t):h.split(/[\s\/]+/).some(w=>w.startsWith(t)));
+ const exact=x=>[x.name,x.id,x.gen].some(v=>v&&nz(v)===q),order=(x,y)=>(exact(y)-exact(x))||(x.name<y.name?-1:1);
+ const hayC={all:c=>[c.name,c.id,c.gen,c.mean],name:c=>[c.name],gen:c=>[c.gen],abbr:c=>[c.id],mean:c=>[c.mean]};
+ const hayS={all:s=>[s.name,...s.alts,s.greek,s.sym,CONI[s.con].name,CONI[s.con].gen,s.con],name:s=>[s.name,...s.alts],gen:s=>[s.greek,CONI[s.con].gen],abbr:s=>[s.con],star:s=>hayS.all(s)};
+ const row=(k,cells)=>`<tr data-k="${k}"${SS.sel===k?' class="sel"':''}>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+ let html='',n=0;
+ if(mode==='greek'){
+  const g=GREEK.map((x,i)=>({x,i})).filter(({x})=>ok(nz(x[0]+' '+x[1])));
+  html=`<h2>Greek letters (${g.length})</h2><table><tr><th>Letter</th><th>Name</th><th>Bayer order</th></tr>${g.map(({x,i})=>`<tr><td>${x[1]}</td><td>${x[0]}</td><td>${i+1}</td></tr>`).join('')}</table>`}
+ else{
+  const find=()=>[mode==='star'?[]:CON.filter(c=>ok(nz(hayC[mode](c).join(' ')))).sort(order),(mode==='mean'||(!toks.length&&mode!=='star'))?[]:STARS.filter(s=>ok(nz(hayS[mode](s).join(' ')))).sort(order)];
+  let[cs,ss]=find();if(!cs.length&&!ss.length&&toks.length){sub=true;[cs,ss]=find()}
+  n=cs.length+ss.length;
+  const keys=[...cs.map(c=>'c:'+c.id),...ss.map(s=>'s:'+s.i)];
+  if(!keys.includes(SS.sel))SS.sel=toks.length?keys[0]||'':''; /* typing selects the best match */
+  if(cs.length)html+=`<h2>Constellations (${cs.length})</h2><table><tr><th>Name</th><th>Abbr.</th><th>Genitive</th><th>Meaning</th></tr>${cs.map(c=>row('c:'+c.id,[c.name,c.id,c.gen,c.mean])).join('')}</table>`;
+  if(ss.length)html+=`<h2>Stars (${ss.length})</h2><table><tr><th>Star</th><th>Designation</th><th>Constellation</th></tr>${ss.map(s=>row('s:'+s.i,[s.name+(s.alts.length?' / '+s.alts.join(' / '):''),`${s.sym} ${CONI[s.con].gen}`,CONI[s.con].name])).join('')}</table>`;
+  if(!n)html='<p>No results.</p>'}
+ $('#sres').innerHTML=html;detail()}
+function detail(){
+ const el=$('#sdetail'),[t,k]=SS.sel.split(':'),btn=(key,txt)=>`<button data-k="${key}">${txt}</button>`;
+ if(t==='c'&&CONI[k]){const c=CONI[k],nb=(adj[k]?[...adj[k]]:[]).filter(i=>CONI[i]).map(i=>CONI[i]).sort((x,y)=>x.name<y.name?-1:1),st=STARS.filter(s=>s.con===k);
+  el.innerHTML=`<h2>${c.name}</h2><p>Abbreviation: <b>${c.id}</b><br>Genitive: <b>${c.gen}</b><br>Meaning: <b>${c.mean}</b></p><p>Neighbours (${nb.length}):</p><div class="row">${nb.map(x=>btn('c:'+x.id,x.name)).join('')}</div>${st.length?`<p class="gap">Named stars:</p><div class="row">${st.map(s=>btn('s:'+s.i,`${s.name} ${s.sym}`)).join('')}</div>`:''}`}
+ else if(t==='s'&&STARS[+k]){const s=STARS[+k],c=CONI[s.con];
+  el.innerHTML=`<h2>${s.name}</h2><p><b>${s.sym} ${c.gen}</b> (${s.greek} ${c.gen})<br>${s.alts.length?'Also: '+s.alts.join(', ')+'<br>':''}In ${btn('c:'+c.id,c.name)}</p>`}
+ else el.innerHTML='<h2>Details</h2><p class="hint">Select a result.</p>'}
+function pick_(e){const r=e.target.closest('[data-k]');if(!r)return;SS.sel=r.dataset.k;
+ if(r.closest('#sdetail')){const[t,k]=SS.sel.split(':');$('#q').value=t==='c'?CONI[k].name:STARS[+k].name;$('#sm').value='all'} /* chips jump: the search box follows */
+ drawSearch()}
+
 /* A save slot holds the whole site: both games, open tab, overlays, step size, race setting and typed answer.
    Select a slot once: it is then autosaved and re-opened automatically on every visit. */
 let active=+localStorage.getItem('ioaa-active')||0,ready=false,timer=0;
 const get=i=>{try{return JSON.parse(localStorage.getItem('ioaa-slot-'+i))}catch(e){return null}};
 const put=(i,o,quiet)=>{try{localStorage.setItem('ioaa-slot-'+i,JSON.stringify(o));return true}catch(e){if(!quiet)alert('Could not save in this browser.');return false}};
-function snapshot(){return clone({game,G,R,S,ui:{tl:$('#tl').checked,tb:$('#tb').checked,step:$('#step').value,min:$('#minsteps').value,ans:$('#ans').value}})}
+function snapshot(){return clone({game,G,R,S,ui:{tl:$('#tl').checked,tb:$('#tb').checked,step:$('#step').value,min:$('#minsteps').value,ans:$('#ans').value,q:$('#q').value,sm:$('#sm').value,sel:SS.sel}})}
 /* everything a slot owns goes back to its default (counters, settings, overlays, step, race setting, typed answer) */
 function defaults(){Object.assign(S,{cross:1,rndFov:false});Object.assign(G,{fov:145,ok:0,miss:0});Object.assign(R,{total:0,last:0,races:0,counted:false});
- $('#tl').checked=$('#tb').checked=false;$('#step').value='5';$('#minsteps').value='2';$('#ans').value=''}
+ $('#tl').checked=$('#tb').checked=false;$('#step').value='5';$('#minsteps').value='2';$('#ans').value='';$('#q').value='';$('#sm').value='all';SS.sel=''}
 const syncSettings=()=>{$('#xs').value=S.cross;$('#xsv').textContent=S.cross.toFixed(1)+'x';$('#rf').checked=S.rndFov};
 function fresh(){defaults();R.start='';R.done=false;newRound();newRace();syncSettings();show(game)} /* brand-new state, same open tab */
 function restore(s){defaults();Object.assign(G,s.G);Object.assign(R,s.R);Object.assign(S,s.S||{});const u=s.ui||{};syncSettings();
- $('#tl').checked=!!u.tl;$('#tb').checked=!!u.tb;if(u.step)$('#step').value=u.step;if(u.min)$('#minsteps').value=u.min;$('#ans').value=u.ans||'';
+ $('#tl').checked=!!u.tl;$('#tb').checked=!!u.tb;if(u.step)$('#step').value=u.step;if(u.min)$('#minsteps').value=u.min;$('#ans').value=u.ans||'';$('#q').value=u.q||'';$('#sm').value=u.sm||'all';SS.sel=u.sel||'';
  game=s.game;ui();draw();drawRace();show(game)}
 function saveNow(){clearTimeout(timer);if(!ready||!active)return;const s=get(active);put(active,{started:(s&&s.started)||Date.now(),all:snapshot()},true)}
 function saveSoon(){if(!ready||!active)return;clearTimeout(timer);timer=setTimeout(saveNow,500)}
@@ -156,7 +195,7 @@ function exportSlot(i){saveNow();const s=get(i);if(!s||!s.all)return alert('This
  a.download=`iloveastro-slot${i}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function importFile(f){
  try{const slot=+$('#islot').value,j=JSON.parse(await f.text()),all=j.all||j;
-  if(!(all&&(all.game==='guess'||all.game==='race')&&all.G&&all.R&&C[all.G.target]&&C[all.R.start]))throw 0;
+  if(!(all&&['guess','race','search'].includes(all.game)&&all.G&&all.R&&C[all.G.target]&&C[all.R.start]))throw 0;
   const old=get(slot);if(old&&old.all&&!confirm(`Replace the save in slot ${slot}?`))return;
   put(slot,{started:j.started||Date.now(),all});select(slot)}
  catch(e){alert('That file is not a valid iloveastro save.')}}
@@ -168,7 +207,9 @@ function slots(){const el=$('#slots');el.innerHTML='';
   add('Clear',()=>{if(!has||!confirm(`Delete slot ${i}?`))return;localStorage.removeItem('ioaa-slot-'+i);if(active===i){active=0;localStorage.removeItem('ioaa-active');fresh()}slots();asave()});
   el.append(d)}}
 function wire(){
- $('#tg').onclick=()=>show('guess');$('#tr').onclick=()=>show('race');
+ $('#tg').onclick=()=>show('guess');$('#tr').onclick=()=>show('race');$('#ts').onclick=()=>show('search');
+ $('#q').oninput=drawSearch;$('#sm').onchange=drawSearch;$('#sres').onclick=pick_;$('#sdetail').onclick=pick_;
+ $('#q').onkeydown=e=>{if(e.key==='Enter'){const r=document.querySelector('#sres tr[data-k]');if(r){SS.sel=r.dataset.k;drawSearch()}}};
  const dd=(btn,menu,other)=>{$(btn).onclick=e=>{e.stopPropagation();$(other).hidden=true;const m=$(menu);m.hidden=!m.hidden;$(btn).setAttribute('aria-expanded',!m.hidden)}};
  dd('#burger','#menu','#setmenu');dd('#setbtn','#setmenu','#menu');
  document.addEventListener('click',e=>{if(!e.target.closest('#menuwrap'))$('#menu').hidden=true;if(!e.target.closest('#setwrap'))$('#setmenu').hidden=true});
@@ -192,6 +233,6 @@ function wire(){
  cv.onwheel=e=>{e.preventDefault();setFov(G.fov*(e.deltaY>0?1.1:.91))}}
 (async()=>{
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v10): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v13): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();
