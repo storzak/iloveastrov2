@@ -7,7 +7,7 @@ Static site (no build step): `index.html`, `style.css`, `app.js`.
 3. Open `https://<username>.github.io/<repo>/`.
 
 If you update a deployed copy and still see an old design, hard-refresh (Ctrl+Shift+R).
-The header shows "Ready (v13)" when the latest script is loaded.
+The header shows "Ready (v15)" when the latest script is loaded.
 
 ## Data
 Constellation boundaries (IAU, J2000), stars (to mag 6) and constellation lines come from
@@ -33,6 +33,15 @@ The file-name logic is the `chart()` function in `app.js`.
 Look up a constellation by name, genitive (Orionis), abbreviation (Ori), English meaning (Hunter), or find a bright named star and its
 Bayer designation (Betelgeuse = α Orionis; "alpha ori" works too). Selecting a row shows its neighbouring constellations and named stars
 (click to jump), and "Greek letters" lists the Bayer alphabet. The tables live in `reference.js`.
+
+## Charts tab (printable star charts)
+Generates blank star charts with missing stars and solar system objects (Moon, planets) and a matching answer set, as two A4 PDFs
+(`star-charts-blank.pdf`, `star-charts-answers.pdf`, built in the browser, no libraries). Options: number of charts, limiting magnitude (max 6),
+missing stars per chart and their brightness, solar system objects per chart and date, and a fixed or varying field of view.
+Blank charts show numbered markers where objects are missing (switchable) and no field of view; the answers add the Sky & Telescope
+constellation figures, constellation names, equator, ecliptic, field of view and the identities. Planet and Moon positions use a low-precision
+ephemeris (about half a degree), converted to J2000. Missing stars are named from the star data (`starnames.csv` is loaded from the same source
+when you press Generate; put it in `data/` for offline use).
 
 ## Notes
 - Saves: 3 slots in the browser's localStorage. Select a slot once; the whole site (both games, open tab, overlays, settings, field of view) is then autosaved to it and reopened on every visit. Settings > Save file exports/imports a slot as a `.json` file (also a way to move saves between browsers).

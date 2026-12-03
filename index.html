@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iloveastro</title><link rel="stylesheet" href="style.css?v=13"></head>
+<title>iloveastro</title><link rel="stylesheet" href="style.css?v=15"></head>
 <body>
 <header>
  <div class="brand">
   <h1>iloveastro</h1>
-  <div class="nav"><button id="tg" class="on">Skyguessr</button><button id="tr">Skyrace</button><button id="ts">Search</button></div>
+  <div class="nav"><button id="tg" class="on">Skyguessr</button><button id="tr">Skyrace</button><button id="ts">Search</button><button id="tc">Charts</button></div>
  </div>
  <div class="right">
   <span id="status">Loading constellation data...</span><span id="asave"></span>
@@ -74,7 +74,33 @@
  </div>
  <div class="results"><div id="sres"></div></div>
 </div></div>
+
+<div id="charts" hidden><div class="layout r">
+ <div class="panel">
+  <div class="sec"><div class="row"><button id="c_gen">Generate</button></div>
+   <div class="row gap"><button id="c_dq" disabled>Blank charts (PDF)</button><button id="c_da" disabled>Answers (PDF)</button></div>
+   <p id="c_msg" class="hint"></p></div>
+  <div class="sec"><h2>Charts</h2>
+   <label class="fl">Number of charts <input type="number" id="c_n" min="1" max="20"></label>
+   <label class="fl">Limiting magnitude <input type="number" id="c_lim" min="3" max="6" step="0.1"></label></div>
+  <div class="sec"><h2>Missing stars</h2>
+   <label class="fl">Per chart <input type="number" id="c_miss" min="0" max="10"></label>
+   <label class="fl">Brighter than mag <input type="number" id="c_missm" min="1" max="6" step="0.1"></label>
+   <label><input type="checkbox" id="c_mark"> Mark positions on blank charts</label></div>
+  <div class="sec"><h2>Solar system objects</h2>
+   <label><input type="checkbox" id="c_sso"> Include (Moon, planets)</label>
+   <label class="fl">Per chart <input type="number" id="c_ssoN" min="1" max="6"></label>
+   <label class="fl">Date (UT) <input type="date" id="c_date"></label>
+   <label><input type="checkbox" id="c_outer"> Also Uranus and Neptune</label></div>
+  <div class="sec"><h2>Field of view</h2>
+   <label class="fl">FOV (degrees) <input type="number" id="c_fov" min="5" max="120"></label>
+   <label><input type="checkbox" id="c_vary"> Vary between charts</label>
+   <label class="fl">Between <input type="number" id="c_fmin" min="5" max="120"> and <input type="number" id="c_fmax" min="5" max="120"></label></div>
+ </div>
+ <div class="results"><div id="c_prev"><p class="hint">Set the options, press Generate, then download the two PDFs.</p></div></div>
+</div></div>
 </main>
-<script src="reference.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="reference.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="charts.js?v=15"></script>
 </body></html>
