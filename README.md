@@ -7,7 +7,7 @@ Static site (no build step): `index.html`, `style.css`, `app.js`.
 3. Open `https://<username>.github.io/<repo>/`.
 
 If you update a deployed copy and still see an old design, hard-refresh (Ctrl+Shift+R).
-The header shows "Ready (v16)" when the latest script is loaded.
+The header shows "Ready (v17)" when the latest script is loaded.
 
 ## Data
 Constellation boundaries (IAU, J2000), stars (to mag 6) and constellation lines come from
@@ -36,11 +36,14 @@ Bayer designation (Betelgeuse = α Orionis; "alpha ori" works too). Selecting a 
 
 ## Charts tab (printable star charts)
 Generates star charts with missing stars and solar system objects (Moon, planets) and a matching answer set, as two A4 PDFs
-(`star-charts-blank.pdf`, `star-charts-answers.pdf`, built in the browser, no libraries). Options: number of charts, limiting magnitude (max 6),
-missing stars per chart and their brightness, solar system objects per chart, date and time (UT), and a fixed or varying field of view.
-The blank sheets are only a star map (the missing stars and the solar system objects are simply not drawn, nothing is marked or numbered, no
-field of view or coordinates). The answer sheets show the same chart with everything drawn in, the Sky & Telescope constellation figures,
-constellation names, equator, ecliptic and labels for the missing objects, plus the FOV, the date and time, the J2000 coordinates of the chart centre and a list of what is missing.
+(`star-charts-blank.pdf`, `star-charts-answers.pdf`, built in the browser, no libraries). Up to 1000 charts per run (large runs take a few
+minutes; press Stop to keep what has been made so far; the preview shows only the first 12, blank charts first, then the answers).
+Options: limiting magnitude (max 6); missing stars (fixed or a random amount within a range, and how bright they must be); solar system objects
+(a fixed number per chart, or no constraint: random field showing whatever is in view); date and time (UT), fixed or a random time per chart within
+a range; and a fixed or varying field of view.
+The blank sheets are only a star map (the missing stars and objects are simply not drawn: nothing marked or numbered, no compass letters, field of view
+or coordinates). The answer sheets show the same chart with everything drawn in, the Sky & Telescope constellation figures, constellation names,
+equator, ecliptic, N/E/S/W and labels for the missing objects, plus the FOV, the date and time, the J2000 coordinates of the chart centre and a list of what is missing.
 Planet and Moon positions use a low-precision ephemeris (about half a degree), converted to J2000. Missing stars are named from the star data
 (`starnames.csv` is loaded from the same source when you press Generate; put it in `data/` for offline use).
 

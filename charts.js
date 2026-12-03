@@ -38,16 +38,22 @@ function solarSystem(jd,outer){
  out.sunLon=sun.lon;return out}
 
 /* ---------- options form (saved with the rest of the site) ---------- */
-const today=()=>new Date().toISOString().slice(0,10),nowUT=()=>new Date().toISOString().slice(11,16);
-const CH_DEF={c_n:5,c_lim:5.5,c_miss:3,c_missm:4,c_sso:true,c_ssoN:1,c_date:'',c_time:'',c_outer:false,c_fov:40,c_vary:false,c_fmin:20,c_fmax:60};
+const today=()=>new Date().toISOString().slice(0,10),nowUT=()=>new Date().toISOString().slice(11,16),inYear=()=>new Date(Date.now()+365*864e5).toISOString().slice(0,10);
+const CH_DEF={c_n:5,c_lim:5.5,c_miss:3,c_missm:4,c_mrand:false,c_mmin:1,c_mmax:5,c_sso:true,c_ssoN:1,c_sfree:false,c_outer:false,c_date:'',c_time:'',c_rtime:false,c_tfrom:'',c_tto:'',c_fov:40,c_vary:false,c_fmin:20,c_fmax:60};
 const chIds=Object.keys(CH_DEF);
+const chDefault=k=>k==='c_date'?today():k==='c_time'?nowUT():k==='c_tfrom'?today()+'T00:00':k==='c_tto'?inYear()+'T00:00':CH_DEF[k];
 function chGet(){const o={};for(const k of chIds){const e=$('#'+k);o[k]=e.type==='checkbox'?e.checked:e.value}return o}
-function chSet(o){for(const k of chIds){const e=$('#'+k),v=o&&k in o?o[k]:CH_DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=(k==='c_date'&&!v)?today():(k==='c_time'&&!v)?nowUT():v}}
+function chSet(o){for(const k of chIds){const e=$('#'+k),v=o&&k in o&&o[k]!==''?o[k]:chDefault(k);if(e.type==='checkbox')e.checked=!!v;else e.value=v}}
 function chOpts(){
- const g=chGet(),date=/^\d{4}-\d\d-\d\d$/.test(g.c_date)?g.c_date:today(),time=/^\d\d:\d\d$/.test(g.c_time)?g.c_time:nowUT(),num=(k,lo,hi,def)=>{let v=parseFloat(g[k]);if(!isFinite(v))v=def;return Math.min(hi,Math.max(lo,v))},
-  fa=num('c_fmin',5,120,20),fb=num('c_fmax',5,120,60),ssoN=Math.round(num('c_ssoN',0,6,1));
- return{n:Math.round(num('c_n',1,20,5)),lim:num('c_lim',3,6,5.5),miss:Math.round(num('c_miss',0,10,3)),missM:num('c_missm',1,6,4),
-  sso:g.c_sso&&ssoN>0,ssoN,date,time,stamp:`${date} ${time}`,jd:Date.parse(`${date}T${time}:00Z`)/86400000+2440587.5,outer:g.c_outer,fov:num('c_fov',5,120,40),vary:g.c_vary,fmin:Math.min(fa,fb),fmax:Math.max(fa,fb)}}
+ const g=chGet(),num=(k,lo,hi,def)=>{let v=parseFloat(g[k]);if(!isFinite(v))v=def;return Math.min(hi,Math.max(lo,v))},
+  date=/^\d{4}-\d\d-\d\d$/.test(g.c_date)?g.c_date:today(),time=/^\d\d:\d\d$/.test(g.c_time)?g.c_time:nowUT(),jd=Date.parse(`${date}T${time}:00Z`)/86400000+2440587.5,
+  dt=v=>/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)?Date.parse(v.slice(0,16)+':00Z')/86400000+2440587.5:NaN,
+  fa=num('c_fmin',5,120,20),fb=num('c_fmax',5,120,60),ma=Math.round(num('c_mmin',0,15,1)),mb=Math.round(num('c_mmax',0,15,5)),ssoN=Math.round(num('c_ssoN',0,6,1));
+ let t1=dt(g.c_tfrom),t2=dt(g.c_tto);if(!isFinite(t1))t1=jd;if(!isFinite(t2))t2=t1;
+ return{n:Math.round(num('c_n',1,1000,5)),lim:num('c_lim',3,6,5.5),miss:Math.round(num('c_miss',0,15,3)),missM:num('c_missm',1,6,4),mrand:g.c_mrand,mmin:Math.min(ma,mb),mmax:Math.max(ma,mb),
+  sso:g.c_sso&&(g.c_sfree||ssoN>0),ssoN,sfree:g.c_sfree,outer:g.c_outer,jd,rtime:g.c_rtime,tfrom:Math.min(t1,t2),tto:Math.max(t1,t2),
+  fov:num('c_fov',5,120,40),vary:g.c_vary,fmin:Math.min(fa,fb),fmax:Math.max(fa,fb)}}
+const stampOf=jd=>new Date(Math.round((jd-2440587.5)*1440)*60000).toISOString().slice(0,16).replace('T',' ');
 
 /* ---------- star names (optional starnames.csv) and helpers ---------- */
 function csv(t){const rows=[];let r=[],f='',q=false;
@@ -72,14 +78,14 @@ const starLabel=s=>starName(s)?`${starName(s)} (${designation(s)})`:designation(
 const identifiable=s=>starName(s)||(NAMES&&NAMES[s.id]&&(NAMES[s.id].bayer||NAMES[s.id].flam));
 
 /* ---------- building the charts ---------- */
-function makeChart(o,fov,loose){
- const want=o.sso?Math.min(o.ssoN,SSO.length):0;let center,sel=[];
+function makeChart(o,fov,loose,sso){
+ const want=o.sso&&!o.sfree?Math.min(o.ssoN,sso.length):0;let center,sel=[];
  if(want>0){ /* centre the chart on a solar system object (or a close group of them) */
-  const cand=SSO.map(a=>({a,near:SSO.filter(b=>ang(a.v,b.v)<=.4*fov).sort((x,y)=>ang(a.v,x.v)-ang(a.v,y.v))})).sort((x,y)=>y.near.length-x.near.length);
+  const cand=sso.map(a=>({a,near:sso.filter(b=>ang(a.v,b.v)<=.4*fov).sort((x,y)=>ang(a.v,x.v)-ang(a.v,y.v))})).sort((x,y)=>y.near.length-x.near.length);
   const good=cand.filter(c=>c.near.length>=want),g=pick(good.length?good:cand.filter(c=>c.near.length===cand[0].near.length)),grp=g.near.slice(0,want),
    m=nrm(grp.reduce((s,x)=>[s[0]+x.v[0],s[1]+x.v[1],s[2]+x.v[2]],[0,0,0])),off=Math.random()*(want>1?.1:.25)*fov*D,p=nrm(cross(m,randVec()));
   center=mix(m,p,Math.cos(off),Math.sin(off));sel=grp.filter(x=>ang(center,x.v)<=.4*fov)}
- else center=randVec();
+ else{center=randVec();if(o.sso&&o.sfree)sel=sso.filter(x=>ang(center,x.v)<=.45*fov)} /* no constraint: random field, every object that happens to be in view */
  const mm=Math.min(o.missM,o.lim);
  let pool=stars.filter(s=>s.m<=mm&&ang(center,s.v)<=.43*fov&&sel.every(x=>ang(x.v,s.v)>=.07*fov));
  /* a missing star must not have a visible neighbour inside its marker ring, or the answer would be ambiguous */
@@ -130,19 +136,21 @@ function chartCanvas(ch,ans,o){
 const fmtRA=deg=>{const t=Math.round(rev(deg)/15*3600)%86400,p=n=>String(n).padStart(2,'0');return `${p(Math.floor(t/3600))}h ${p(Math.floor(t%3600/60))}m ${p(t%60)}s`};
 const fmtDec=deg=>{const t=Math.round(Math.abs(deg)*3600),p=n=>String(n).padStart(2,'0');return `${deg<0?'-':'+'}${p(Math.floor(t/3600))}° ${p(Math.floor(t%3600/60))}′ ${p(t%60)}″`};
 function pageCanvas(ch,idx,total,ans,o){
- /* blank sheet: only the star map (and N/E/S/W); answer sheet: FOV, time, centre coordinates, labels and the list of identities */
+ /* blank sheet: only the star map; answer sheet: FOV, time, centre coordinates, N/E/S/W, labels and the list of identities */
  const W=1654,H=2339,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),items=chItems(ch);
  cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';cx.textBaseline='top';cx.textAlign='left';
  cx.font='bold 60px Arial';cx.fillText(`Star chart ${idx+1} of ${total}${ans?': answers':''}`,110,80);
  if(ans){cx.font='34px Arial';
   [`FOV ${Math.round(ch.fov*10)/10}°   |   Limiting magnitude ${ch.lim}   |   North up, East left`,
-   `Time (UT): ${o.stamp}   |   Centre (J2000): RA ${fmtRA(ch.ra)}, Dec ${fmtDec(ch.dec)}`,
+   `Time (UT): ${ch.stamp}   |   Centre (J2000): RA ${fmtRA(ch.ra)}, Dec ${fmtDec(ch.dec)}`,
    'Dashed: celestial equator   Dash-dot: ecliptic   Grey lines: constellation figures'].forEach((s,i)=>cx.fillText(s,110,170+i*48))}
  const mx=W/2,my=1070;cx.drawImage(chartCanvas(ch,ans,o),mx-700,my-700);
- cx.font='bold 40px Arial';cx.textBaseline='middle';cx.textAlign='center';cx.fillText('N',mx,my-722);cx.fillText('S',mx,my+728);
- cx.textAlign='right';cx.fillText('E',mx-716,my);cx.textAlign='left';cx.fillText('W',mx+716,my);
- if(ans){const n=items.length,cols=n>12?3:2,rows=Math.ceil(n/cols),cw=(W-220)/cols;cx.textBaseline='top';cx.font=`${cols===3?30:40}px Arial`;
-  items.forEach((it,i)=>cx.fillText(`${i+1}.  ${it.long}`,110+Math.floor(i/rows)*cw,1860+(i%rows)*66))}
+ if(ans){
+  cx.font='bold 40px Arial';cx.textBaseline='middle';cx.textAlign='center';cx.fillText('N',mx,my-722);cx.fillText('S',mx,my+728);
+  cx.textAlign='right';cx.fillText('E',mx-716,my);cx.textAlign='left';cx.fillText('W',mx+716,my);
+  const n=items.length,cols=n>12?3:2,rows=Math.ceil(n/cols),cw=(W-220)/cols,lh=Math.min(66,Math.floor(430/Math.max(rows,1)));
+  cx.textBaseline='top';cx.font=`${Math.min(cols===3?30:40,Math.floor(lh*.62))}px Arial`;
+  items.forEach((it,i)=>cx.fillText(`${i+1}.  ${it.long}`,110+Math.floor(i/rows)*cw,1860+(i%rows)*lh))}
  return cv}
 
 /* ---------- PDF writer (one JPEG page image per A4 page, no libraries) ---------- */
@@ -153,34 +161,42 @@ function pdfFromPages(cvs){
  w('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
  obj(2,`<< /Type /Pages /Kids [${cvs.map((_,k)=>`${3+3*k} 0 R`).join(' ')}] /Count ${n} >>`);
- cvs.forEach((cv,k)=>{const jpg=b64bytes(cv.toDataURL('image/jpeg',.92)),p=3+3*k,c='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+ cvs.forEach((cv,k)=>{const jpg=cv.jpg,p=3+3*k,c='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
   obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`);
   obj(p+1,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
-  offs[p+2]=pos;w(`${p+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);w(jpg);w('\nendstream\nendobj\n')});
+  offs[p+2]=pos;w(`${p+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.w} /Height ${cv.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);w(jpg);w('\nendstream\nendobj\n')});
  const xr=pos,tot=3+3*n;let x=`xref\n0 ${tot}\n0000000000 65535 f \n`;for(let i=1;i<tot;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
  w(x+`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
  return new Blob(chunks,{type:'application/pdf'})}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 /* ---------- Generate button ---------- */
-let CHS={q:[],a:[]};
+let CHS={q:[],a:[]},chStop=false;const PREVIEW=12;
 async function generate(){
- const o=chOpts(),msg=$('#c_msg'),btn=$('#c_gen');btn.disabled=true;$('#c_dq').disabled=$('#c_da').disabled=true;msg.textContent='Generating...';
+ const o=chOpts(),msg=$('#c_msg'),btn=$('#c_gen'),stop=$('#c_stop');
+ btn.disabled=true;stop.disabled=false;$('#c_dq').disabled=$('#c_da').disabled=true;chStop=false;msg.textContent='Generating...';CHS={q:[],a:[]};
+ $('#c_prev').innerHTML='<h2>Blank charts</h2><div class="prev" id="pb"></div><h2>Answers</h2><div class="prev" id="pa"></div>';
+ const enc=cv=>({jpg:b64bytes(cv.toDataURL('image/jpeg',.85)),w:cv.width,h:cv.height}),
+  thumb=(cv,grid,cap)=>{const th=document.createElement('canvas');th.width=420;th.height=594;th.getContext('2d').drawImage(cv,0,0,420,594);
+   const f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent=cap;f.append(th,c);$(grid).append(f)};
  try{
   await loadNames();
-  SSO=o.sso?solarSystem(o.jd,o.outer):[];
-  const charts=[];
-  for(let i=0;i<o.n;i++){const fov=o.vary?o.fmin+Math.random()*(o.fmax-o.fmin):o.fov;let ch=null;for(let t=0;t<150&&!ch;t++)ch=makeChart(o,fov,false);charts.push(ch||makeChart(o,fov,true))}
-  CHS={q:[],a:[]};const grid=document.createElement('div');grid.className='prev';$('#c_prev').innerHTML='';$('#c_prev').append(grid);
-  for(let i=0;i<charts.length;i++){
-   const q=pageCanvas(charts[i],i,charts.length,false,o),a=pageCanvas(charts[i],i,charts.length,true,o);CHS.q.push(q);CHS.a.push(a);
-   for(const[cv,cap]of[[q,'blank'],[a,'answers']]){const th=document.createElement('canvas');th.width=420;th.height=594;th.getContext('2d').drawImage(cv,0,0,420,594);
-    const f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent=`Chart ${i+1}: ${cap}`;f.append(th,c);grid.append(f)}
-   msg.textContent=`Generating... ${i+1}/${charts.length}`;await new Promise(r=>setTimeout(r))}
-  msg.textContent=`${charts.length} chart${charts.length===1?'':'s'} ready. Use the buttons above to download the two PDFs.`;$('#c_dq').disabled=$('#c_da').disabled=false}
+  for(let i=0;i<o.n&&!chStop;i++){
+   const fov=o.vary?o.fmin+Math.random()*(o.fmax-o.fmin):o.fov,
+    oi={...o,miss:o.mrand?o.mmin+Math.floor(Math.random()*(o.mmax-o.mmin+1)):o.miss},
+    jd=o.rtime?o.tfrom+Math.random()*(o.tto-o.tfrom):o.jd,sso=o.sso?solarSystem(jd,o.outer):[];
+   let ch=null;for(let t=0;t<150&&!ch;t++)ch=makeChart(oi,fov,false,sso);ch=ch||makeChart(oi,fov,true,sso);
+   ch.stamp=stampOf(jd);
+   const q=pageCanvas(ch,i,o.n,false,o),a=pageCanvas(ch,i,o.n,true,o);
+   if(i<PREVIEW){thumb(q,'#pb',`Chart ${i+1}`);thumb(a,'#pa',`Chart ${i+1}`)}
+   CHS.q.push(enc(q));CHS.a.push(enc(a)); /* only the compressed pages are kept */
+   msg.textContent=`Generating... ${i+1}/${o.n}`;await new Promise(r=>setTimeout(r))}
+  const k=CHS.q.length;
+  msg.textContent=`${k} chart${k===1?'':'s'} ready${chStop?' (stopped)':''}${k>PREVIEW?`; the preview shows the first ${PREVIEW}`:''}. Use the buttons above to download the two PDFs.`;
+  $('#c_dq').disabled=$('#c_da').disabled=!k}
  catch(e){msg.textContent='Could not generate: '+e.message}
- btn.disabled=false}
+ btn.disabled=false;stop.disabled=true}
 function initCharts(){
- chSet(null);$('#c_gen').onclick=generate;
+ chSet(null);$('#c_gen').onclick=generate;$('#c_stop').onclick=()=>{chStop=true};
  $('#c_dq').onclick=()=>dl(pdfFromPages(CHS.q),'star-charts-blank.pdf');$('#c_da').onclick=()=>dl(pdfFromPages(CHS.a),'star-charts-answers.pdf');
  chIds.forEach(k=>$('#'+k).addEventListener('input',()=>saveSoon()))}

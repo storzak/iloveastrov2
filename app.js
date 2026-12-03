@@ -237,6 +237,6 @@ function wire(){
  cv.onwheel=e=>{e.preventDefault();setFov(G.fov*(e.deltaY>0?1.1:.91))}}
 (async()=>{
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v16): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v17): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iloveastro</title><link rel="stylesheet" href="style.css?v=16"></head>
+<title>iloveastro</title><link rel="stylesheet" href="style.css?v=17"></head>
 <body>
 <header>
  <div class="brand">
@@ -77,31 +77,39 @@
 
 <div id="charts" hidden><div class="layout r">
  <div class="panel">
-  <div class="sec"><div class="row"><button id="c_gen">Generate</button></div>
+  <div class="sec"><div class="row"><button id="c_gen">Generate</button><button id="c_stop" disabled>Stop</button></div>
    <div class="row gap"><button id="c_dq" disabled>Blank charts (PDF)</button><button id="c_da" disabled>Answers (PDF)</button></div>
    <p id="c_msg" class="hint"></p></div>
   <div class="sec"><h2>Charts</h2>
-   <label class="fl">Number of charts <input type="number" id="c_n" min="1" max="20"></label>
-   <label class="fl">Limiting magnitude <input type="number" id="c_lim" min="3" max="6" step="0.1"></label></div>
+   <div class="g2"><label class="fl2">Number (1 to 1000)<input type="number" id="c_n" min="1" max="1000"></label>
+   <label class="fl2">Limiting magnitude<input type="number" id="c_lim" min="3" max="6" step="0.1"></label></div></div>
   <div class="sec"><h2>Missing stars</h2>
-   <label class="fl">Per chart <input type="number" id="c_miss" min="0" max="10"></label>
-   <label class="fl">Brighter than mag <input type="number" id="c_missm" min="1" max="6" step="0.1"></label>
-</div>
+   <div class="g2"><label class="fl2">Per chart<input type="number" id="c_miss" min="0" max="15"></label>
+   <label class="fl2">Brighter than mag<input type="number" id="c_missm" min="1" max="6" step="0.1"></label></div>
+   <label><input type="checkbox" id="c_mrand"> Randomise the amount between</label>
+   <div class="g2"><label class="fl2">Fewest<input type="number" id="c_mmin" min="0" max="15"></label>
+   <label class="fl2">Most<input type="number" id="c_mmax" min="0" max="15"></label></div></div>
   <div class="sec"><h2>Solar system objects</h2>
    <label><input type="checkbox" id="c_sso"> Include (Moon, planets)</label>
-   <label class="fl">Per chart <input type="number" id="c_ssoN" min="1" max="6"></label>
-   <label class="fl">Date (UT) <input type="date" id="c_date"></label>
-   <label class="fl">Time (UT) <input type="time" id="c_time"></label>
-   <label><input type="checkbox" id="c_outer"> Also Uranus and Neptune</label></div>
+   <div class="g2"><label class="fl2">Per chart<input type="number" id="c_ssoN" min="1" max="6"></label>
+   <label class="end"><input type="checkbox" id="c_outer"> Uranus, Neptune</label></div>
+   <label><input type="checkbox" id="c_sfree"> No constraint on the number (random field, show every object in view)</label></div>
+  <div class="sec"><h2>Time (UT)</h2>
+   <div class="g2"><label class="fl2">Date<input type="date" id="c_date"></label>
+   <label class="fl2">Time<input type="time" id="c_time"></label></div>
+   <label><input type="checkbox" id="c_rtime"> Randomise the time of each chart between</label>
+   <div class="g2"><label class="fl2">From<input type="datetime-local" id="c_tfrom"></label>
+   <label class="fl2">To<input type="datetime-local" id="c_tto"></label></div></div>
   <div class="sec"><h2>Field of view</h2>
-   <label class="fl">FOV (degrees) <input type="number" id="c_fov" min="5" max="120"></label>
-   <label><input type="checkbox" id="c_vary"> Vary between charts</label>
-   <label class="fl">Between <input type="number" id="c_fmin" min="5" max="120"> and <input type="number" id="c_fmax" min="5" max="120"></label></div>
+   <div class="g2"><label class="fl2">FOV (degrees)<input type="number" id="c_fov" min="5" max="120"></label>
+   <label class="end"><input type="checkbox" id="c_vary"> Vary between charts</label></div>
+   <div class="g2"><label class="fl2">From<input type="number" id="c_fmin" min="5" max="120"></label>
+   <label class="fl2">To<input type="number" id="c_fmax" min="5" max="120"></label></div></div>
  </div>
- <div class="results"><div id="c_prev"><p class="hint">Set the options, press Generate, then download the two PDFs.</p></div></div>
+ <div class="results"><div id="c_prev"><p class="hint">Set the options and press Generate. The preview shows the blank charts first, then the answers.</p></div></div>
 </div></div>
 </main>
-<script src="reference.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="charts.js?v=16"></script>
+<script src="reference.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="charts.js?v=17"></script>
 </body></html>

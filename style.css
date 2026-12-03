@@ -80,7 +80,14 @@ tr.sel,tr.sel:hover{background:#e2e2e2}
 .prev figure{margin:0}
 .prev canvas{display:block;width:100%;height:auto;border:1px solid #000}
 .prev figcaption{font-size:.85rem;margin-top:.2rem}
-@media(max-width:900px){.results{flex:none;width:100%;max-height:70vh}body{height:auto}main{display:block;padding:10px}main>div:not([hidden]){display:block}.layout{flex-direction:column}.view{width:100%;height:auto}.panel,.r .panel{max-width:none;width:100%}.chartcol{order:-1}#chartimgs img{height:auto;flex:none}header{flex-wrap:wrap}html{font-size:15px}}
+#charts .panel{flex:0 0 32rem}
+.fl2{display:flex;flex-direction:column;gap:.15rem;margin:0 0 .45rem;font-size:.9rem}
+.fl2 input{width:100%;padding:.25rem .4rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem}
+.end{align-self:end;display:flex;align-items:center;gap:.3rem;height:2rem;margin:0 0 .45rem;font-size:.9rem;white-space:nowrap}
+#c_prev h2{margin:.2rem 0 .5rem}
+#c_prev .prev+h2{margin-top:1rem}
+@media(max-width:900px){#charts .panel{flex:none}.results{flex:none;width:100%;max-height:70vh}body{height:auto}main{display:block;padding:10px}main>div:not([hidden]){display:block}.layout{flex-direction:column}.view{width:100%;height:auto}.panel,.r .panel{max-width:none;width:100%}.chartcol{order:-1}#chartimgs img{height:auto;flex:none}header{flex-wrap:wrap}html{font-size:15px}}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #000;outline-offset:1px}
 
 #rbtns button{font-weight:700}
