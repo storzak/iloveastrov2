@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iloveastro</title><link rel="stylesheet" href="style.css?v=15"></head>
+<title>iloveastro</title><link rel="stylesheet" href="style.css?v=16"></head>
 <body>
 <header>
  <div class="brand">
@@ -86,11 +86,12 @@
   <div class="sec"><h2>Missing stars</h2>
    <label class="fl">Per chart <input type="number" id="c_miss" min="0" max="10"></label>
    <label class="fl">Brighter than mag <input type="number" id="c_missm" min="1" max="6" step="0.1"></label>
-   <label><input type="checkbox" id="c_mark"> Mark positions on blank charts</label></div>
+</div>
   <div class="sec"><h2>Solar system objects</h2>
    <label><input type="checkbox" id="c_sso"> Include (Moon, planets)</label>
    <label class="fl">Per chart <input type="number" id="c_ssoN" min="1" max="6"></label>
    <label class="fl">Date (UT) <input type="date" id="c_date"></label>
+   <label class="fl">Time (UT) <input type="time" id="c_time"></label>
    <label><input type="checkbox" id="c_outer"> Also Uranus and Neptune</label></div>
   <div class="sec"><h2>Field of view</h2>
    <label class="fl">FOV (degrees) <input type="number" id="c_fov" min="5" max="120"></label>
@@ -100,7 +101,7 @@
  <div class="results"><div id="c_prev"><p class="hint">Set the options, press Generate, then download the two PDFs.</p></div></div>
 </div></div>
 </main>
-<script src="reference.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="charts.js?v=15"></script>
+<script src="reference.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="charts.js?v=16"></script>
 </body></html>

@@ -38,16 +38,16 @@ function solarSystem(jd,outer){
  out.sunLon=sun.lon;return out}
 
 /* ---------- options form (saved with the rest of the site) ---------- */
-const today=()=>new Date().toISOString().slice(0,10);
-const CH_DEF={c_n:5,c_lim:5.5,c_miss:3,c_missm:4,c_mark:true,c_sso:true,c_ssoN:1,c_date:'',c_outer:false,c_fov:40,c_vary:false,c_fmin:20,c_fmax:60};
+const today=()=>new Date().toISOString().slice(0,10),nowUT=()=>new Date().toISOString().slice(11,16);
+const CH_DEF={c_n:5,c_lim:5.5,c_miss:3,c_missm:4,c_sso:true,c_ssoN:1,c_date:'',c_time:'',c_outer:false,c_fov:40,c_vary:false,c_fmin:20,c_fmax:60};
 const chIds=Object.keys(CH_DEF);
 function chGet(){const o={};for(const k of chIds){const e=$('#'+k);o[k]=e.type==='checkbox'?e.checked:e.value}return o}
-function chSet(o){for(const k of chIds){const e=$('#'+k),v=o&&k in o?o[k]:CH_DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=(k==='c_date'&&!v)?today():v}}
+function chSet(o){for(const k of chIds){const e=$('#'+k),v=o&&k in o?o[k]:CH_DEF[k];if(e.type==='checkbox')e.checked=!!v;else e.value=(k==='c_date'&&!v)?today():(k==='c_time'&&!v)?nowUT():v}}
 function chOpts(){
- const g=chGet(),num=(k,lo,hi,def)=>{let v=parseFloat(g[k]);if(!isFinite(v))v=def;return Math.min(hi,Math.max(lo,v))},
+ const g=chGet(),date=/^\d{4}-\d\d-\d\d$/.test(g.c_date)?g.c_date:today(),time=/^\d\d:\d\d$/.test(g.c_time)?g.c_time:nowUT(),num=(k,lo,hi,def)=>{let v=parseFloat(g[k]);if(!isFinite(v))v=def;return Math.min(hi,Math.max(lo,v))},
   fa=num('c_fmin',5,120,20),fb=num('c_fmax',5,120,60),ssoN=Math.round(num('c_ssoN',0,6,1));
- return{n:Math.round(num('c_n',1,20,5)),lim:num('c_lim',3,6,5.5),miss:Math.round(num('c_miss',0,10,3)),missM:num('c_missm',1,6,4),mark:g.c_mark,
-  sso:g.c_sso&&ssoN>0,ssoN,date:/^\d{4}-\d\d-\d\d$/.test(g.c_date)?g.c_date:today(),outer:g.c_outer,fov:num('c_fov',5,120,40),vary:g.c_vary,fmin:Math.min(fa,fb),fmax:Math.max(fa,fb)}}
+ return{n:Math.round(num('c_n',1,20,5)),lim:num('c_lim',3,6,5.5),miss:Math.round(num('c_miss',0,10,3)),missM:num('c_missm',1,6,4),
+  sso:g.c_sso&&ssoN>0,ssoN,date,time,stamp:`${date} ${time}`,jd:Date.parse(`${date}T${time}:00Z`)/86400000+2440587.5,outer:g.c_outer,fov:num('c_fov',5,120,40),vary:g.c_vary,fmin:Math.min(fa,fb),fmax:Math.max(fa,fb)}}
 
 /* ---------- star names (optional starnames.csv) and helpers ---------- */
 function csv(t){const rows=[];let r=[],f='',q=false;
@@ -118,7 +118,7 @@ function chartCanvas(ch,ans,o){
     for(const[pts,txt]of[[EQ,'Celestial equator'],[ECL,'Ecliptic']]){let best=null,bd=1e9;
      for(const v of pts){const p=P(v);if(!p)continue;const d=Math.hypot(p[0]-RR,p[1]-RR);if(d<RR*.8&&Math.abs(d-RR*.68)<bd){bd=Math.abs(d-RR*.68);best=p}}
      if(best)halo(txt,best[0],best[1]-18,'26px Arial','#333')}}
-   if(ans||o.mark)items.forEach((it,i)=>{const p=P(it.v);if(!p)return;
+   if(ans)items.forEach((it,i)=>{const p=P(it.v);if(!p)return;
     cx.strokeStyle='#000';cx.lineWidth=3;cx.setLineDash([]);
     if(it.star){cx.beginPath();cx.arc(p[0],p[1],24,0,7);cx.stroke()}
     else{cx.strokeRect(p[0]-20,p[1]-20,40,40);if(ans){cx.beginPath();cx.arc(p[0],p[1],8,0,7);cx.fillStyle='#000';cx.fill()}}
@@ -127,20 +127,22 @@ function chartCanvas(ch,ans,o){
     cx.textAlign=flip?'right':'left';halo(t,flip?p[0]-30:p[0]+30,p[1]-30,'bold 32px Arial','#000')})}});
  cx.lineWidth=5;cx.strokeStyle='#000';cx.beginPath();cx.arc(RR,RR,RR-3,0,7);cx.stroke();
  return cv}
+const fmtRA=deg=>{const t=Math.round(rev(deg)/15*3600)%86400,p=n=>String(n).padStart(2,'0');return `${p(Math.floor(t/3600))}h ${p(Math.floor(t%3600/60))}m ${p(t%60)}s`};
+const fmtDec=deg=>{const t=Math.round(Math.abs(deg)*3600),p=n=>String(n).padStart(2,'0');return `${deg<0?'-':'+'}${p(Math.floor(t/3600))}° ${p(Math.floor(t%3600/60))}′ ${p(t%60)}″`};
 function pageCanvas(ch,idx,total,ans,o){
+ /* blank sheet: only the star map (and N/E/S/W); answer sheet: FOV, time, centre coordinates, labels and the list of identities */
  const W=1654,H=2339,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),items=chItems(ch);
  cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';cx.textBaseline='top';cx.textAlign='left';
  cx.font='bold 60px Arial';cx.fillText(`Star chart ${idx+1} of ${total}${ans?': answers':''}`,110,80);
- const t=[];
- if(ans){t.push(`FOV ${Math.round(ch.fov*10)/10}°  |  Limiting magnitude ${ch.lim}  |  North up, East left`,'Dashed: celestial equator   Dash-dot: ecliptic   Grey lines: constellation figures')}
- else t.push(o.mark?'Identify every numbered object.  Circle = missing star,  square = solar system object.':'Find the stars that are missing and any solar system objects.',`Limiting magnitude ${ch.lim}  |  North is up, East is to the left`);
- if(items.some(i=>i.sso))t.push(`Date (UT): ${o.date}`);
- cx.font='34px Arial';t.forEach((s,i)=>cx.fillText(s,110,170+i*48));
- const mx=W/2,my=1030;cx.drawImage(chartCanvas(ch,ans,o),mx-700,my-700);
+ if(ans){cx.font='34px Arial';
+  [`FOV ${Math.round(ch.fov*10)/10}°   |   Limiting magnitude ${ch.lim}   |   North up, East left`,
+   `Time (UT): ${o.stamp}   |   Centre (J2000): RA ${fmtRA(ch.ra)}, Dec ${fmtDec(ch.dec)}`,
+   'Dashed: celestial equator   Dash-dot: ecliptic   Grey lines: constellation figures'].forEach((s,i)=>cx.fillText(s,110,170+i*48))}
+ const mx=W/2,my=1070;cx.drawImage(chartCanvas(ch,ans,o),mx-700,my-700);
  cx.font='bold 40px Arial';cx.textBaseline='middle';cx.textAlign='center';cx.fillText('N',mx,my-722);cx.fillText('S',mx,my+728);
  cx.textAlign='right';cx.fillText('E',mx-716,my);cx.textAlign='left';cx.fillText('W',mx+716,my);
- const n=items.length,cols=n>12?3:2,rows=Math.ceil(n/cols),cw=(W-220)/cols;cx.textBaseline='top';cx.font=`${cols===3?30:40}px Arial`;
- items.forEach((it,i)=>{cx.fillText(ans?`${i+1}.  ${it.long}`:`${i+1}.  ${'_'.repeat(cols===3?18:24)}`,110+Math.floor(i/rows)*cw,1840+(i%rows)*66)});
+ if(ans){const n=items.length,cols=n>12?3:2,rows=Math.ceil(n/cols),cw=(W-220)/cols;cx.textBaseline='top';cx.font=`${cols===3?30:40}px Arial`;
+  items.forEach((it,i)=>cx.fillText(`${i+1}.  ${it.long}`,110+Math.floor(i/rows)*cw,1860+(i%rows)*66))}
  return cv}
 
 /* ---------- PDF writer (one JPEG page image per A4 page, no libraries) ---------- */
@@ -166,7 +168,7 @@ async function generate(){
  const o=chOpts(),msg=$('#c_msg'),btn=$('#c_gen');btn.disabled=true;$('#c_dq').disabled=$('#c_da').disabled=true;msg.textContent='Generating...';
  try{
   await loadNames();
-  SSO=o.sso?solarSystem(Date.parse(o.date+'T00:00:00Z')/86400000+2440587.5,o.outer):[];
+  SSO=o.sso?solarSystem(o.jd,o.outer):[];
   const charts=[];
   for(let i=0;i<o.n;i++){const fov=o.vary?o.fmin+Math.random()*(o.fmax-o.fmin):o.fov;let ch=null;for(let t=0;t<150&&!ch;t++)ch=makeChart(o,fov,false);charts.push(ch||makeChart(o,fov,true))}
   CHS={q:[],a:[]};const grid=document.createElement('div');grid.className='prev';$('#c_prev').innerHTML='';$('#c_prev').append(grid);

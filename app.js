@@ -23,7 +23,7 @@ function dens(r){const o=[];for(let i=0;i<r.length-1;i++){const a=r[i],b=r[i+1],
 const hipOf=f=>+(f.id??f.properties.id??f.properties.hip);
 function prep(b,s,l,fab){
  for(const f of b.features){const p=f.properties,c=C[p.id]||(C[p.id]={id:p.id,name:p.name,polys:[],verts:[],dense:[],seen:new Set()});
-  if(p.id==='Ser')c.name='Serpens'; /* data has Caput and Cauda as two features: merged */
+  c.alt=p.name;c.name=CONI[p.id]?CONI[p.id].name:(p.id==='Ser'?'Serpens':p.name); /* official IAU names (data has Corona Austrina, and Serpens as Caput and Cauda: merged) */
   for(const poly of f.geometry.coordinates){const ring=poly[0],d=dens(ring);c.polys.push(ring);c.dense.push(d);borders.push(d);
    for(const q of ring){const k=((q[0]%360)+360)%360+'|'+q[1];if(!c.seen.has(k)){c.seen.add(k);c.verts.push(vec(q[0],q[1]))}}}}
  ids=Object.keys(C).sort();ids.forEach(i=>{adj[i]=new Set()});
@@ -42,7 +42,7 @@ function prep(b,s,l,fab){
  if(segs.some(x=>!hip[x[0]]||!hip[x[1]])) /* a few pattern stars are fainter than mag 6: fetch the mag-8 catalogue just for them */
   fetchFirst(['data/stars.8.min.geojson',CDN+'stars.8.min.geojson'],true).then(j=>{for(const f of j.features){const h=hipOf(f);if(need.has(h)&&!hip[h])hip[h]=f.geometry.coordinates}buildLines();draw()}).catch(()=>{})
 }
-const keys=c=>c.k||(c.k=[key(c.name),...(c.id==='Ser'?['serpenscaput','serpenscauda']:[])]); /* full names only */
+const keys=c=>c.k||(c.k=[key(c.name),...(c.alt&&key(c.alt)!==key(c.name)?[key(c.alt)]:[]),...(c.id==='Ser'?['serpenscaput','serpenscauda']:[])]); /* full names only */
 function inside(poly,x,y){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function edist(poly,x,y){const k=Math.cos(y*D);let m=1e9;for(let i=0;i<poly.length-1;i++){const a=poly[i],b=poly[i+1],ax=(a[0]-x)*k,ay=a[1]-y,dx=(b[0]-x)*k-ax,dy=b[1]-y-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(ax+t*dx,ay+t*dy))}return m}
 function randPoint(c){ /* random point well inside the constellation */
@@ -123,11 +123,12 @@ const raceScore=()=>Math.max(0,100-(R.path.length-1-bfs(R.start).d[R.end])*20);
 function drawRace(){saveSoon();
  const cur=R.path[R.path.length-1],nm=i=>C[i].name,b=$('#rbtns');b.innerHTML='';
  $('#rinfo').innerHTML=`<b>${nm(R.start)}${ARROW}${nm(R.end)}</b><br>Current: <b>${nm(cur)}</b><br>Moves: ${R.path.length-1}`;
- $('#rscore').textContent=`Last: ${R.last} | Total: ${R.total} | Races: ${R.races}`;
+ $('#rscore').textContent=`Last: ${R.last} | Average: ${R.races?Math.round(R.total/R.races*10)/10:'n/a'} | Races: ${R.races}`;
  chart(cur);
  if(R.done){const{p}=bfs(R.start),s=[R.end];while(s[0]!==R.start)s.unshift(p[s[0]]);
   $('#nexth').textContent='Result';
-  $('#rres').innerHTML=`<p>Yours: ${R.path.map(nm).join(ARROW)} (${mv(R.path.length-1)})</p><p>Shortest: ${s.map(nm).join(ARROW)} (${mv(s.length-1)})</p><p><b>Score: ${raceScore()}</b></p>`;return}
+  const bn=i=>`<b>${nm(i)}</b>`;
+  $('#rres').innerHTML=`<p>Yours: ${R.path.map(bn).join(ARROW)} (${mv(R.path.length-1)})</p><p>Shortest: ${s.map(bn).join(ARROW)} (${mv(s.length-1)})</p><p><b>Score: ${raceScore()}</b></p>`;return}
  $('#nexth').textContent='Go to';$('#rres').textContent='';
  [...adj[cur]].sort((x,y)=>nm(x)<nm(y)?-1:1).forEach(i=>{const e=document.createElement('button');e.textContent=nm(i);if(i===R.end)e.className='dest';
   e.onclick=()=>{R.path.push(i);if(i===R.end){R.done=true;if(!R.counted){R.counted=true;R.last=raceScore();R.total+=R.last;R.races++}}drawRace()};b.append(e)})}
@@ -236,6 +237,6 @@ function wire(){
  cv.onwheel=e=>{e.preventDefault();setFov(G.fov*(e.deltaY>0?1.1:.91))}}
 (async()=>{
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v15): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v16): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();
