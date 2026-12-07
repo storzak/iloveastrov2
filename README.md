@@ -7,7 +7,7 @@ Static site (no build step): `index.html`, `style.css`, `app.js`.
 3. Open `https://<username>.github.io/<repo>/`.
 
 If you update a deployed copy and still see an old design, hard-refresh (Ctrl+Shift+R).
-The header shows "Ready (v17)" when the latest script is loaded.
+The header shows "Ready (v18)" when the latest script is loaded.
 
 ## Data
 Constellation boundaries (IAU, J2000), stars (to mag 6) and constellation lines come from
@@ -15,6 +15,13 @@ Constellation boundaries (IAU, J2000), stars (to mag 6) and constellation lines 
 loaded from jsDelivr at runtime. To be self-contained, download `constellations.bounds.min.geojson`,
 `stars.6.min.geojson` and `constellations.lines.min.geojson` from that repo's `data/` folder into a `data/` folder
 next to `index.html`; the site tries `data/` first.
+
+## RA/Dec guessing (Skyguessr extension)
+Settings > "Guess RA/Dec" adds RA and Dec boxes to Skyguessr. One guess per round; the true J2000 position is revealed and your guess is shown on
+the sky (diamond, dashed line to the circled X). Points: 5000 within 30 arcminutes of the true position, then 5000 * exp(-(separation - 0.5 deg) / 8 deg),
+so about 4700 at 1 deg, 2900 at 5 deg, 1500 at 10 deg and 440 at 20 deg. The page shows the average points per guess. The constants
+(`GUESS_MAX`, `GUESS_PERFECT`, `GUESS_DECAY`) are at the top of that section in `app.js`. RA may be given as `5h 35m 17s`, `5:35:17`, `5.588h` or in degrees (`83.8°`);
+Dec as `+7 24 25`, `-7°24'25"` or `7.4`.
 
 ## Constellation lines (Skyguessr)
 The line patterns are the Sky & Telescope ones used on the IAU charts: Stellarium's `modern_st` sky culture

@@ -70,8 +70,8 @@ function sky(cx,W,H,cam,fov,o){
 }
 
 /* ---------- skyguessr ---------- */
-const S={cross:1,rndFov:false}; /* settings: size of the circled X, random field of view each round */
-const G={fov:145,cam:null,start:null,tp:null,target:null,solved:false,msg:'',ok:0,miss:0};
+const S={cross:1,rndFov:false,guessCoords:false}; /* settings: size of the circled X, random field of view each round, RA/Dec guessing extension */
+const G={fov:145,cam:null,start:null,tp:null,target:null,solved:false,msg:'',ok:0,miss:0,gsum:0,gn:0,gres:null};
 function turn(ax,a){const c=Math.cos(a),s=Math.sin(a),m=G.cam;
  if(ax==='x')[m.f,m.r]=[mix(m.f,m.r,c,s),mix(m.r,m.f,c,-s)];
  else if(ax==='y')[m.f,m.u]=[mix(m.f,m.u,c,s),mix(m.u,m.f,c,-s)];
@@ -80,15 +80,21 @@ function draw(){
  if(!G.cam)return;saveSoon();
  sky($('#sky').getContext('2d'),900,900,G.cam,G.fov,{lines:$('#tl').checked,bounds:$('#tb').checked,over:(cx,P)=>{
   const p=G.tp&&P(vec(G.tp[0],G.tp[1]));
-  if(p){const z=S.cross,r=24*z,q=9*z;cx.strokeStyle='#000';cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.moveTo(p[0]-q,p[1]-q);cx.lineTo(p[0]+q,p[1]+q);cx.moveTo(p[0]+q,p[1]-q);cx.lineTo(p[0]-q,p[1]+q);cx.stroke()}}})}
+  if(p){const z=S.cross,r=24*z,q=9*z;cx.strokeStyle='#000';cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.moveTo(p[0]-q,p[1]-q);cx.lineTo(p[0]+q,p[1]+q);cx.moveTo(p[0]+q,p[1]-q);cx.lineTo(p[0]-q,p[1]+q);cx.stroke()}
+  if(G.gres){const g=P(vec(G.gres.ra,G.gres.dec)); /* RA/Dec guess: diamond, dashed line to the true position */
+   if(g){cx.strokeStyle='#000';cx.lineWidth=2.5;if(p){cx.setLineDash([10,8]);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(g[0],g[1]);cx.stroke();cx.setLineDash([])}
+    const d=11;cx.beginPath();cx.moveTo(g[0],g[1]-d);cx.lineTo(g[0]+d,g[1]);cx.lineTo(g[0],g[1]+d);cx.lineTo(g[0]-d,g[1]);cx.closePath();cx.fillStyle='#fff';cx.fill();cx.stroke()}}}})}
 function ui(){saveSoon();$('#fovv').textContent=Math.round(G.fov)+' degrees';$('#fov').value=G.fov;$('#msg').textContent=G.msg;
- const n=G.ok+G.miss;$('#score').textContent=`Correct: ${G.ok} | Not correct: ${G.miss} | Accuracy: ${n?Math.round(100*G.ok/n)+'%':'n/a'}`}
+ const n=G.ok+G.miss;$('#score').textContent=`Correct: ${G.ok} | Not correct: ${G.miss} | Accuracy: ${n?Math.round(100*G.ok/n)+'%':'n/a'}`;
+ $('#gbox').hidden=$('#gscore').hidden=!S.guessCoords;document.body.classList.toggle('gc',S.guessCoords);$('#ggo').disabled=!!G.gres;
+ $('#gscore').textContent=`Average points per guess: ${G.gn?Math.round(G.gsum/G.gn).toLocaleString('en-US'):'n/a'} | Guesses: ${G.gn}`;
+ const r=G.gres;$('#gmsg').innerHTML=r&&G.tp?`${r.pts===GUESS_MAX?'<b>Perfect!</b> ':''}${r.sep<1?(r.sep*60).toFixed(1)+'′':r.sep.toFixed(r.sep<10?2:1)+'°'} off: <b>${r.pts.toLocaleString('en-US')}</b> points<br>Actual (J2000): RA ${fmtRA(G.tp[0])}, Dec ${fmtDec(G.tp[1])}`:''}
 function setFov(v){G.fov=Math.max(5,Math.min(180,v));ui();draw()}
 function newRound(){
  if(S.rndFov)G.fov=Math.round(20+Math.random()*125);
  const c=C[pick(ids)],[ra,dec]=randPoint(c),t=vec(ra,dec),p=nrm(cross(t,[Math.random()-.5,Math.random()-.5,Math.random()-.5])),a=Math.random()*Math.min(35,G.fov*.3)*D;
  G.cam=look(mix(t,p,Math.cos(a),Math.sin(a)));turn('z',Math.random()*2*Math.PI);
- Object.assign(G,{target:c.id,tp:[ra,dec],solved:false,msg:''});G.start=clone(G.cam);$('#ans').value='';setFov(G.fov)}
+ Object.assign(G,{target:c.id,tp:[ra,dec],solved:false,msg:'',gres:null});G.start=clone(G.cam);$('#ans').value=$('#gra').value=$('#gdec').value='';setFov(G.fov)}
 function check(quiet){
  /* quiet = typing: only an exact, complete name counts, and only if no longer name starts with it (Leo vs Leo Minor);
     Enter/Check judges what was typed: correct, close (full name of a neighbour) or incorrect */
@@ -99,6 +105,25 @@ function check(quiet){
  else G.msg=[...adj[c.id]].some(i=>keys(C[i]).includes(t))?'close':'incorrect';
  ui()}
 function nextRound(){G.solved?G.ok++:G.miss++;newRound()}
+
+/* ---- RA/Dec guessing extension (Settings > Guess RA/Dec) ----
+   5000 points within 30 arcminutes of the true position, then a decreasing exponential in the angular separation. */
+const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=8; /* points, degrees of perfect radius, degrees per e-fold */
+const guessPoints=sep=>Math.round(GUESS_MAX*(sep<=GUESS_PERFECT?1:Math.exp(-(sep-GUESS_PERFECT)/GUESS_DECAY)));
+/* accepts 5h 35m 17s | 5:35:17 | 5.588h | 83.8° (RA, hours unless marked degrees or above 24) and +7 24 25 | -7°24'25" | 7.4 (Dec); returns degrees */
+function parseAngle(s,ra){
+ const t=s.trim().toLowerCase().replace(/[′’]/g,"'").replace(/[″”]/g,'"'),n=t.match(/\d+(?:\.\d+)?/g);if(!n||n.length>3)return NaN;
+ const neg=/^[-\u2212\u2013]/.test(t),v=+n[0]+(+n[1]||0)/60+(+n[2]||0)/3600;
+ if(!ra)return neg?-v:v;
+ if(neg)return NaN;
+ const deg=/°|deg|d\b/.test(t)||(n.length===1&&!/h/.test(t)&&v>24);
+ const r=deg?v:v*15;return r>=0&&r<360?r:NaN}
+function guessCoords(){
+ if(G.gres)return;
+ const ra=parseAngle($('#gra').value,true),dec=parseAngle($('#gdec').value,false);
+ if(!isFinite(ra)||!isFinite(dec)||Math.abs(dec)>90){$('#gmsg').textContent='Enter RA (e.g. 5h 35m) and Dec (e.g. +7 24).';return}
+ const sep=Math.acos(Math.min(1,Math.max(-1,dot(vec(ra,dec),vec(G.tp[0],G.tp[1])))))/D,pts=guessPoints(sep);
+ G.gres={ra,dec,sep,pts};G.gsum+=pts;G.gn++;ui();draw()}
 
 /* ---------- skyrace ---------- */
 const R={start:'',end:'',path:[],done:false,total:0,last:0,races:0,counted:false};
@@ -180,14 +205,14 @@ function pick_(e){const r=e.target.closest('[data-k]');if(!r)return;SS.sel=r.dat
 let active=+localStorage.getItem('ioaa-active')||0,ready=false,timer=0;
 const get=i=>{try{return JSON.parse(localStorage.getItem('ioaa-slot-'+i))}catch(e){return null}};
 const put=(i,o,quiet)=>{try{localStorage.setItem('ioaa-slot-'+i,JSON.stringify(o));return true}catch(e){if(!quiet)alert('Could not save in this browser.');return false}};
-function snapshot(){return clone({game,G,R,S,ui:{tl:$('#tl').checked,tb:$('#tb').checked,step:$('#step').value,min:$('#minsteps').value,ans:$('#ans').value,q:$('#q').value,sm:$('#sm').value,sel:SS.sel,ch:chGet()}})}
+function snapshot(){return clone({game,G,R,S,ui:{tl:$('#tl').checked,tb:$('#tb').checked,step:$('#step').value,min:$('#minsteps').value,ans:$('#ans').value,gra:$('#gra').value,gdec:$('#gdec').value,q:$('#q').value,sm:$('#sm').value,sel:SS.sel,ch:chGet()}})}
 /* everything a slot owns goes back to its default (counters, settings, overlays, step, race setting, typed answer) */
-function defaults(){Object.assign(S,{cross:1,rndFov:false});Object.assign(G,{fov:145,ok:0,miss:0});Object.assign(R,{total:0,last:0,races:0,counted:false});
+function defaults(){Object.assign(S,{cross:1,rndFov:false,guessCoords:false});Object.assign(G,{fov:145,ok:0,miss:0,gsum:0,gn:0,gres:null});$('#gra').value=$('#gdec').value='';Object.assign(R,{total:0,last:0,races:0,counted:false});
  $('#tl').checked=$('#tb').checked=false;$('#step').value='5';$('#minsteps').value='2';$('#ans').value='';$('#q').value='';$('#sm').value='all';SS.sel='';chSet(null)}
-const syncSettings=()=>{$('#xs').value=S.cross;$('#xsv').textContent=S.cross.toFixed(1)+'x';$('#rf').checked=S.rndFov};
+const syncSettings=()=>{$('#xs').value=S.cross;$('#xsv').textContent=S.cross.toFixed(1)+'x';$('#rf').checked=S.rndFov;$('#gc').checked=S.guessCoords};
 function fresh(){defaults();R.start='';R.done=false;newRound();newRace();syncSettings();show(game)} /* brand-new state, same open tab */
 function restore(s){defaults();Object.assign(G,s.G);Object.assign(R,s.R);Object.assign(S,s.S||{});const u=s.ui||{};syncSettings();
- $('#tl').checked=!!u.tl;$('#tb').checked=!!u.tb;if(u.step)$('#step').value=u.step;if(u.min)$('#minsteps').value=u.min;$('#ans').value=u.ans||'';$('#q').value=u.q||'';$('#sm').value=u.sm||'all';SS.sel=u.sel||'';chSet(u.ch);
+ $('#tl').checked=!!u.tl;$('#tb').checked=!!u.tb;if(u.step)$('#step').value=u.step;if(u.min)$('#minsteps').value=u.min;$('#ans').value=u.ans||'';$('#gra').value=u.gra||'';$('#gdec').value=u.gdec||'';$('#q').value=u.q||'';$('#sm').value=u.sm||'all';SS.sel=u.sel||'';chSet(u.ch);
  game=s.game;ui();draw();drawRace();show(game)}
 function saveNow(){clearTimeout(timer);if(!ready||!active)return;const s=get(active);put(active,{started:(s&&s.started)||Date.now(),all:snapshot()},true)}
 function saveSoon(){if(!ready||!active)return;clearTimeout(timer);timer=setTimeout(saveNow,500)}
@@ -219,6 +244,8 @@ function wire(){
  document.addEventListener('click',e=>{if(!e.target.closest('#menuwrap'))$('#menu').hidden=true;if(!e.target.closest('#setwrap'))$('#setmenu').hidden=true});
  $('#xs').oninput=e=>{S.cross=+e.target.value;$('#xsv').textContent=S.cross.toFixed(1)+'x';draw()};
  $('#rf').onchange=e=>{S.rndFov=e.target.checked;saveSoon()};
+ $('#gc').onchange=e=>{S.guessCoords=e.target.checked;ui()};
+ $('#ggo').onclick=guessCoords;$('#gra').onkeydown=$('#gdec').onkeydown=e=>{if(e.key==='Enter')guessCoords()};$('#gra').oninput=$('#gdec').oninput=saveSoon;
  $('#exp').onclick=()=>exportSlot(+$('#islot').value);
  $('#impb').onclick=()=>$('#imp').click();
  $('#fov').oninput=e=>setFov(+e.target.value);$('#fm').onclick=()=>setFov(G.fov*.85);$('#fp').onclick=()=>setFov(G.fov/.85);
@@ -236,7 +263,8 @@ function wire(){
  cv.onpointerup=cv.onpointercancel=()=>drag=null;
  cv.onwheel=e=>{e.preventDefault();setFov(G.fov*(e.deltaY>0?1.1:.91))}}
 (async()=>{
+ if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r)); /* all scripts (charts.js too) are ready */
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v17): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v18): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();
