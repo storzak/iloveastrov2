@@ -108,7 +108,7 @@ function nextRound(){G.solved?G.ok++:G.miss++;newRound()}
 
 /* ---- RA/Dec guessing extension (Settings > Guess RA/Dec) ----
    5000 points within 30 arcminutes of the true position, then a decreasing exponential in the angular separation. */
-const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=8; /* points, degrees of perfect radius, degrees per e-fold */
+const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=16; /* points, degrees of perfect radius, degrees per e-fold */
 const guessPoints=sep=>Math.round(GUESS_MAX*(sep<=GUESS_PERFECT?1:Math.exp(-(sep-GUESS_PERFECT)/GUESS_DECAY)));
 /* accepts 5h 35m 17s | 5:35:17 | 5.588h | 83.8° (RA, hours unless marked degrees or above 24) and +7 24 25 | -7°24'25" | 7.4 (Dec); returns degrees */
 function parseAngle(s,ra){
