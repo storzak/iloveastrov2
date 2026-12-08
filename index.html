@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iloveastro</title><link rel="stylesheet" href="style.css?v=18"></head>
+<title>iloveastro</title><link rel="stylesheet" href="style.css?v=19"></head>
 <body>
 <header>
  <div class="brand">
@@ -15,7 +15,8 @@
     <h2>Skyguessr</h2>
     <label>Cross size <input type="range" id="xs" min="0.3" max="3" step="0.1" value="1"><span id="xsv">1.0x</span></label>
     <label><input type="checkbox" id="rf"> Random FOV each round</label>
-    <label><input type="checkbox" id="gc"> Guess RA/Dec (max 5000 points)</label>
+    <label><input type="checkbox" id="gc"> Guess RA/Dec instead of the constellation (max 5000)</label>
+    <label><input type="checkbox" id="nmpz"> NMPZ: no moving, panning or zooming</label>
     <h2>Save file</h2>
     <div class="row">Slot <select id="islot"><option>1<option>2<option>3</select><button id="exp">Export</button><button id="impb">Import</button></div>
     <input type="file" id="imp" accept=".json,application/json" hidden>
@@ -46,10 +47,10 @@
   <div class="sec"><h2>Overlays</h2>
    <div class="row"><label><input type="checkbox" id="tl"> Constellation lines (S&amp;T)</label><label><input type="checkbox" id="tb"> IAU boundaries</label></div></div>
   <div class="sec"><h2>Answer</h2>
-   <p>Which constellation contains the circled X?</p>
-   <div class="row"><input id="ans" placeholder="Constellation name" autocomplete="off"><button id="chk">Check</button></div>
-   <p id="msg"></p>
-   <div id="gbox" hidden>
+   <div id="nbox"><p>Which constellation contains the circled X?</p>
+    <div class="row"><input id="ans" placeholder="Constellation name" autocomplete="off"><button id="chk">Check</button></div>
+    <p id="msg"></p></div>
+   <div id="gbox" hidden><p>Give the RA and Dec of the circled X.</p>
     <div class="row"><input id="gra" placeholder="RA, e.g. 5h 35m" autocomplete="off" title="Right ascension (J2000): 5h 35m 17s, 5:35:17 or 83.8°"><input id="gdec" placeholder="Dec, e.g. +7 24" autocomplete="off" title="Declination (J2000): +7 24 25, -7°24'25&quot; or 7.4"><button id="ggo">Guess</button></div>
     <p id="gmsg"></p></div>
    <div class="row"><button id="next">Next round</button><button id="reset">Reset view</button></div>
@@ -113,7 +114,7 @@
  <div class="results"><div id="c_prev"><p class="hint">Set the options and press Generate. The preview shows the blank charts first, then the answers.</p></div></div>
 </div></div>
 </main>
-<script src="reference.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="charts.js?v=18"></script>
+<script src="reference.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="charts.js?v=19"></script>
 </body></html>

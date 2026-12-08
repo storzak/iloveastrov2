@@ -70,7 +70,7 @@ function sky(cx,W,H,cam,fov,o){
 }
 
 /* ---------- skyguessr ---------- */
-const S={cross:1,rndFov:false,guessCoords:false}; /* settings: size of the circled X, random field of view each round, RA/Dec guessing extension */
+const S={cross:1,rndFov:false,guessCoords:false,nmpz:false}; /* settings: size of the circled X, random field of view each round, RA/Dec guessing (replaces the constellation game), NMPZ (no moving, panning or zooming) */
 const G={fov:145,cam:null,start:null,tp:null,target:null,solved:false,msg:'',ok:0,miss:0,gsum:0,gn:0,gres:null};
 function turn(ax,a){const c=Math.cos(a),s=Math.sin(a),m=G.cam;
  if(ax==='x')[m.f,m.r]=[mix(m.f,m.r,c,s),mix(m.r,m.f,c,-s)];
@@ -86,7 +86,10 @@ function draw(){
     const d=11;cx.beginPath();cx.moveTo(g[0],g[1]-d);cx.lineTo(g[0]+d,g[1]);cx.lineTo(g[0],g[1]+d);cx.lineTo(g[0]-d,g[1]);cx.closePath();cx.fillStyle='#fff';cx.fill();cx.stroke()}}}})}
 function ui(){saveSoon();$('#fovv').textContent=Math.round(G.fov)+' degrees';$('#fov').value=G.fov;$('#msg').textContent=G.msg;
  const n=G.ok+G.miss;$('#score').textContent=`Correct: ${G.ok} | Not correct: ${G.miss} | Accuracy: ${n?Math.round(100*G.ok/n)+'%':'n/a'}`;
+ $('#nbox').hidden=$('#score').hidden=S.guessCoords; /* RA/Dec guessing replaces the constellation game */
  $('#gbox').hidden=$('#gscore').hidden=!S.guessCoords;document.body.classList.toggle('gc',S.guessCoords);$('#ggo').disabled=!!G.gres;
+ document.body.classList.toggle('nmpz',S.nmpz); /* no moving, panning or zooming: the view is frozen */
+ document.querySelectorAll('[data-a],#fm,#fp,#fov,#step,#reset').forEach(e=>e.disabled=S.nmpz);
  $('#gscore').textContent=`Average points per guess: ${G.gn?Math.round(G.gsum/G.gn).toLocaleString('en-US'):'n/a'} | Guesses: ${G.gn}`;
  const r=G.gres;$('#gmsg').innerHTML=r&&G.tp?`${r.pts===GUESS_MAX?'<b>Perfect!</b> ':''}${r.sep<1?(r.sep*60).toFixed(1)+'′':r.sep.toFixed(r.sep<10?2:1)+'°'} off: <b>${r.pts.toLocaleString('en-US')}</b> points<br>Actual (J2000): RA ${fmtRA(G.tp[0])}, Dec ${fmtDec(G.tp[1])}`:''}
 function setFov(v){G.fov=Math.max(5,Math.min(180,v));ui();draw()}
@@ -104,11 +107,11 @@ function check(quiet){
  else if(quiet||!t)G.msg='';
  else G.msg=[...adj[c.id]].some(i=>keys(C[i]).includes(t))?'close':'incorrect';
  ui()}
-function nextRound(){G.solved?G.ok++:G.miss++;newRound()}
+function nextRound(){if(!S.guessCoords){G.solved?G.ok++:G.miss++}newRound()} /* the name counters only run in the constellation game */
 
 /* ---- RA/Dec guessing extension (Settings > Guess RA/Dec) ----
    5000 points within 30 arcminutes of the true position, then a decreasing exponential in the angular separation. */
-const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=16; /* points, degrees of perfect radius, degrees per e-fold */
+const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=8; /* points, degrees of perfect radius, degrees per e-fold */
 const guessPoints=sep=>Math.round(GUESS_MAX*(sep<=GUESS_PERFECT?1:Math.exp(-(sep-GUESS_PERFECT)/GUESS_DECAY)));
 /* accepts 5h 35m 17s | 5:35:17 | 5.588h | 83.8° (RA, hours unless marked degrees or above 24) and +7 24 25 | -7°24'25" | 7.4 (Dec); returns degrees */
 function parseAngle(s,ra){
@@ -207,9 +210,9 @@ const get=i=>{try{return JSON.parse(localStorage.getItem('ioaa-slot-'+i))}catch(
 const put=(i,o,quiet)=>{try{localStorage.setItem('ioaa-slot-'+i,JSON.stringify(o));return true}catch(e){if(!quiet)alert('Could not save in this browser.');return false}};
 function snapshot(){return clone({game,G,R,S,ui:{tl:$('#tl').checked,tb:$('#tb').checked,step:$('#step').value,min:$('#minsteps').value,ans:$('#ans').value,gra:$('#gra').value,gdec:$('#gdec').value,q:$('#q').value,sm:$('#sm').value,sel:SS.sel,ch:chGet()}})}
 /* everything a slot owns goes back to its default (counters, settings, overlays, step, race setting, typed answer) */
-function defaults(){Object.assign(S,{cross:1,rndFov:false,guessCoords:false});Object.assign(G,{fov:145,ok:0,miss:0,gsum:0,gn:0,gres:null});$('#gra').value=$('#gdec').value='';Object.assign(R,{total:0,last:0,races:0,counted:false});
+function defaults(){Object.assign(S,{cross:1,rndFov:false,guessCoords:false,nmpz:false});Object.assign(G,{fov:145,ok:0,miss:0,gsum:0,gn:0,gres:null});$('#gra').value=$('#gdec').value='';Object.assign(R,{total:0,last:0,races:0,counted:false});
  $('#tl').checked=$('#tb').checked=false;$('#step').value='5';$('#minsteps').value='2';$('#ans').value='';$('#q').value='';$('#sm').value='all';SS.sel='';chSet(null)}
-const syncSettings=()=>{$('#xs').value=S.cross;$('#xsv').textContent=S.cross.toFixed(1)+'x';$('#rf').checked=S.rndFov;$('#gc').checked=S.guessCoords};
+const syncSettings=()=>{$('#xs').value=S.cross;$('#xsv').textContent=S.cross.toFixed(1)+'x';$('#rf').checked=S.rndFov;$('#gc').checked=S.guessCoords;$('#nmpz').checked=S.nmpz};
 function fresh(){defaults();R.start='';R.done=false;newRound();newRace();syncSettings();show(game)} /* brand-new state, same open tab */
 function restore(s){defaults();Object.assign(G,s.G);Object.assign(R,s.R);Object.assign(S,s.S||{});const u=s.ui||{};syncSettings();
  $('#tl').checked=!!u.tl;$('#tb').checked=!!u.tb;if(u.step)$('#step').value=u.step;if(u.min)$('#minsteps').value=u.min;$('#ans').value=u.ans||'';$('#gra').value=u.gra||'';$('#gdec').value=u.gdec||'';$('#q').value=u.q||'';$('#sm').value=u.sm||'all';SS.sel=u.sel||'';chSet(u.ch);
@@ -245,26 +248,27 @@ function wire(){
  $('#xs').oninput=e=>{S.cross=+e.target.value;$('#xsv').textContent=S.cross.toFixed(1)+'x';draw()};
  $('#rf').onchange=e=>{S.rndFov=e.target.checked;saveSoon()};
  $('#gc').onchange=e=>{S.guessCoords=e.target.checked;ui()};
+ $('#nmpz').onchange=e=>{S.nmpz=e.target.checked;drag=null;ui()};
  $('#ggo').onclick=guessCoords;$('#gra').onkeydown=$('#gdec').onkeydown=e=>{if(e.key==='Enter')guessCoords()};$('#gra').oninput=$('#gdec').oninput=saveSoon;
  $('#exp').onclick=()=>exportSlot(+$('#islot').value);
  $('#impb').onclick=()=>$('#imp').click();
- $('#fov').oninput=e=>setFov(+e.target.value);$('#fm').onclick=()=>setFov(G.fov*.85);$('#fp').onclick=()=>setFov(G.fov/.85);
+ $('#fov').oninput=e=>{if(!S.nmpz)setFov(+e.target.value)};$('#fm').onclick=()=>{if(!S.nmpz)setFov(G.fov*.85)};$('#fp').onclick=()=>{if(!S.nmpz)setFov(G.fov/.85)};
  $('#tl').onchange=$('#tb').onchange=draw;
- document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{turn(b.dataset.a,+b.dataset.s*(+$('#step').value)*D);draw()});
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.nmpz)return;turn(b.dataset.a,+b.dataset.s*(+$('#step').value)*D);draw()});
  $('#chk').onclick=()=>check(false);$('#ans').onkeydown=e=>{if(e.key==='Enter')check(false)};$('#ans').oninput=()=>check(true);
- $('#next').onclick=nextRound;$('#reset').onclick=()=>{G.cam=clone(G.start);setFov(G.fov)};
+ $('#next').onclick=nextRound;$('#reset').onclick=()=>{if(S.nmpz)return;G.cam=clone(G.start);setFov(G.fov)};
  $('#imp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
  $('#step').onchange=$('#minsteps').onchange=saveSoon;
  window.addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
  $('#newrace').onclick=newRace;$('#restart').onclick=()=>{Object.assign(R,{path:[R.start],done:false});drawRace()};
  const cv=$('#sky');let drag=null;
- cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+ cv.onpointerdown=e=>{if(S.nmpz)return;drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
  cv.onpointermove=e=>{if(!drag)return;const a=G.fov*D/cv.getBoundingClientRect().width;turn('x',-(e.clientX-drag[0])*a);turn('y',(e.clientY-drag[1])*a);drag=[e.clientX,e.clientY];draw()};
  cv.onpointerup=cv.onpointercancel=()=>drag=null;
- cv.onwheel=e=>{e.preventDefault();setFov(G.fov*(e.deltaY>0?1.1:.91))}}
+ cv.onwheel=e=>{e.preventDefault();if(!S.nmpz)setFov(G.fov*(e.deltaY>0?1.1:.91))}}
 (async()=>{
  if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r)); /* all scripts (charts.js too) are ready */
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v18): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v19): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();
