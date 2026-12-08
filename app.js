@@ -110,9 +110,11 @@ function check(quiet){
 function nextRound(){if(!S.guessCoords){G.solved?G.ok++:G.miss++}newRound()} /* the name counters only run in the constellation game */
 
 /* ---- RA/Dec guessing extension (Settings > Guess RA/Dec) ----
-   5000 points within 30 arcminutes of the true position, then a decreasing exponential in the angular separation. */
-const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_DECAY=8; /* points, degrees of perfect radius, degrees per e-fold */
-const guessPoints=sep=>Math.round(GUESS_MAX*(sep<=GUESS_PERFECT?1:Math.exp(-(sep-GUESS_PERFECT)/GUESS_DECAY)));
+   5000 points within 30 arcminutes of the true position. Beyond that, with e = separation - 30', points are 5000 * ((1-W) exp(-(e/CORE)^2) + W exp(-(e/TAIL)^2)):
+   a Gaussian core that holds up for a few degrees (about 3850 at 7.5 deg) and then falls steeply (steepest near 8.5 deg), plus a wide Gaussian tail
+   that leaves a few hundred points out to 4-5 hours (about 260 at 60 deg, 145 at 75 deg). */
+const GUESS_MAX=5000,GUESS_PERFECT=.5,GUESS_CORE=12.5,GUESS_TAIL=58,GUESS_TAILW=.15; /* points, degrees, degrees, degrees, tail weight */
+const guessPoints=sep=>{const e=Math.max(0,sep-GUESS_PERFECT),g=x=>Math.exp(-x*x);return Math.round(GUESS_MAX*((1-GUESS_TAILW)*g(e/GUESS_CORE)+GUESS_TAILW*g(e/GUESS_TAIL)))};
 /* accepts 5h 35m 17s | 5:35:17 | 5.588h | 83.8° (RA, hours unless marked degrees or above 24) and +7 24 25 | -7°24'25" | 7.4 (Dec); returns degrees */
 function parseAngle(s,ra){
  const t=s.trim().toLowerCase().replace(/[′’]/g,"'").replace(/[″”]/g,'"'),n=t.match(/\d+(?:\.\d+)?/g);if(!n||n.length>3)return NaN;
@@ -269,6 +271,6 @@ function wire(){
 (async()=>{
  if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r)); /* all scripts (charts.js too) are ready */
  try{const[b,s,l,fab]=await Promise.all([load('constellations.bounds.min.geojson'),load('stars.6.min.geojson'),load('constellations.lines.min.geojson').catch(()=>({features:[]})),loadFab().catch(()=>null)]);
-  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v19): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
+  prep(b,s,l,fab);wire();newRound();newRace();ready=true;{const sv=active&&get(active);if(sv&&sv.all)restore(sv.all);else active=0}slots();asave();$('#status').textContent=`Ready (v20): ${ids.length} constellations, ${segs.length?'Sky & Telescope':'fallback'} lines`}
  catch(e){$('#status').textContent='Error: '+e.message+' (see README)'}
 })();
